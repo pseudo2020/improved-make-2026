@@ -1,0 +1,107 @@
+# A Makefile for medium to large projects
+# project/
+# ├── Makefile
+# ├── src/
+# │   ├── main.c
+# │   ├── app.c
+# │   └── util/
+# │       ├── logger.c
+# │       └── config.c
+# ├── include/
+# │   ├── app.h
+# │   └── util/
+# │       ├── logger.h
+# │       └── config.h
+# ├── tests/
+# │   ├── test_logger.c
+# │   └── test_config.c
+# ├── build/
+# │   ├── debug/
+# │   └── release/
+# └── bin/
+
+
+# Configuration
+
+CC      ?= gcc
+
+WARNINGS := -Wall -Wextra -Wpedantic
+STD      := -std=c11
+
+CPPFLAGS := -Iinclude
+
+DEBUG_CFLAGS   := $(WARNINGS) $(STD) -g -O0
+RELEASE_CFLAGS := $(WARNINGS) $(STD) -O3 -DNDEBUG
+
+TARGET := myapp
+
+SRC_DIR     := src
+INC_DIR     := include
+BUILD_DIR   := build
+BIN_DIR     := bin
+
+
+# Build Type
+
+BUILD ?= debug
+
+ifeq ($(BUILD),release)
+    CFLAGS := $(RELEASE_CFLAGS)
+    OBJDIR := $(BUILD_DIR)/release
+else
+    CFLAGS := $(DEBUG_CFLAGS)
+    OBJDIR := $(BUILD_DIR)/debug
+endif
+
+
+# Source Discovery
+
+SRCS := $(shell find $(SRC_DIR) -name '*.c')
+
+OBJS := $(patsubst $(SRC_DIR)/%.c,$(OBJDIR)/%.o,$(SRCS))
+DEPS := $(OBJS:.o=.d)
+
+
+# Targets
+
+.PHONY: all debug release clean run rebuild
+
+all: $(BIN_DIR)/$(TARGET)
+
+debug:
+	@$(MAKE) BUILD=debug
+
+release:
+	@$(MAKE) BUILD=release
+
+$(BIN_DIR)/$(TARGET): $(OBJS) | $(BIN_DIR)
+	$(CC) $(OBJS) -o $@
+
+
+# Compilation
+
+$(OBJDIR)/%.o: $(SRC_DIR)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
+
+
+# Directories
+
+$(BIN_DIR):
+	mkdir -p $@
+
+
+# Utilities
+
+run: all
+	./$(BIN_DIR)/$(TARGET)
+
+clean:
+	rm -rf build bin
+
+rebuild: clean all
+
+
+# Dependencies
+
+-include $(DEPS)

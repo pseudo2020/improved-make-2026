@@ -1,0 +1,44 @@
+CC ?= cc
+
+CFLAGS ?= -Wall -Wextra -pedantic -std=c90
+LDFLAGS ?=
+
+DEBUG ?= 1
+
+ifeq ($(DEBUG),1)
+	CFLAGS += -g -O0
+else
+	CFLAGS += -O2
+endif
+
+CFLAGS += -MMD -MP
+
+TARGET := myprogram
+
+SRC := src
+OBJ := obj
+
+SRCS := $(wildcard $(SRC)/*.c)
+OBJS := $(patsubst $(SRC)/%.c,$(OBJ)/%.o,$(SRCS))
+DEPS := $(OBJS:.o=.d)
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS)
+	$(CC) $(OBJS) -o $@ $(LDFLAGS)
+
+$(OBJ)/%.o: $(SRC)/%.c | $(OBJ)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(OBJ):
+	mkdir -p $@
+
+run: $(TARGET)
+	./$(TARGET)
+
+clean:
+	rm -rf $(OBJ) $(TARGET)
+
+-include $(DEPS)
+
+.PHONY: all run clean
